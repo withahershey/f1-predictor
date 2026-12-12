@@ -9,27 +9,31 @@ race_model = fit(build_features(hist), race_feats, "finish")
 
 year = int(hist.year.max())
 next_round = int(hist[hist.year==year][ "round"].max()) + 1
-event = "Name Of Next  Grand Prix"
+event = "Austrialian Grand Prix"
 
-last = hist[(hist.year==year) & (hist["round"] == next_round - 1)]
+year = 2027
+next_round = 1
+event = "Austrialian Grand Prix"
+
+real_quali = False
+
+prev = hist[hist.year == hist.year.max()]
+last = prev[prev["round"] == prev["round"].max()]
 future = last[["driver", "team"]].assign(year=year, round=next_round, event=event)
 
 full = build_features(pd.concat([hist, future], ignore_index=True))
-next = full[(full.year == year) &(full["round"] == next_round)].copy()
-
-next["quali_pred"] = quali_model.predict(next[quali_feats])
-next["quali_rank"] = next["quali_pred"].rank(method="first")
-
-next["grid"] = next["quali_rank"]
-next["predicted_finish"] = race_model.predict(next[race_feats])
-real_quali = False
+nxt = full[(full.year == year) & (full["round"] == next_round)].copy()
 
 if real_quali:
     real = real_grid(year, next_round)
-    next = next.drop(columns="grid").merge(real, on="driver", how="left")
-    next["pred_finish"] = race_model.predict(next[race_feats])
-    next["race_rank"] = next["pred_finish"].rank(method="first")
-next["race_rank"] = next["predicted_finish"].rank(method="first")
+    nxt = nxt.drop(columns="grid").merge(real, on="driver", how="left")
+else:
+    nxt["grid"] = nxt["quali_rank"]
+
+
+nxt["pred_finish"] = race_model.predict(nxt[race_feats])
+nxt["race_rank"] = nxt["pred_finish"].rank(method="first")
+
 
 if __name__ == "__main__":
-    print(next.sort_values("race_rank")[["driver","team","quali_rank","race_rank"]])
+    print(nxt.sort_values("race_rank")[["driver","team","quali_rank","race_rank"]])
