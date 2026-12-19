@@ -7,13 +7,13 @@ hist = pd.read_csv("results.csv")
 quali_model = fit(build_features(hist), quali_feats, "quali_pos")
 race_model = fit(build_features(hist), race_feats, "finish")
 
-year = int(hist.year.max())
-next_round = int(hist[hist.year==year][ "round"].max()) + 1
-event = "Austrialian Grand Prix"
+# year = int(hist.year.max())
+# next_round = int(hist[hist.year==year][ "round"].max()) + 1
+# event = "Austrialian Grand Prix"
 
 year = 2027
 next_round = 1
-event = "Austrialian Grand Prix"
+event = "Australian Grand Prix"
 
 real_quali = False
 
@@ -23,6 +23,9 @@ future = last[["driver", "team"]].assign(year=year, round=next_round, event=even
 
 full = build_features(pd.concat([hist, future], ignore_index=True))
 nxt = full[(full.year == year) & (full["round"] == next_round)].copy()
+
+nxt["quali_pred"] = quali_model.predict(nxt[quali_feats])
+nxt["quali_rank"] = nxt["quali_pred"].rank(method="first")
 
 if real_quali:
     real = real_grid(year, next_round)
